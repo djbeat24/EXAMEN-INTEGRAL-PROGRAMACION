@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIBERTEC - Matrícula</title><link rel="stylesheet" href="estilos.css"></head><body>
+<header><img src="logo-escudo.png" alt="CIBERTEC"><h1>Matrícula CIBERTEC</h1><nav><a href="index.html">Inicio</a></nav></header>
+<main><form id="f" onsubmit="return false">
+<fieldset><legend>A. Datos personales</legend><div class="f2">
+<div><label>Nombre</label><input type="text" id="nom"></div>
+<div><label>Apellido paterno</label><input type="text" id="pat"></div>
+<div><label>Apellido materno</label><input type="text" id="mat"></div>
+<div><label>Edad (mínimo 16)</label><input type="text" id="edad"></div>
+<div><label>Teléfono celular</label><input type="text" id="cel" placeholder="9XXXXXXXX"></div>
+<div><label>Teléfono fijo</label><input type="text" id="fijo" placeholder="6 dígitos"></div>
+<div><label>DNI</label><input type="text" id="dni"></div>
+<div><label>Correo electrónico</label><input type="text" id="mail"></div></div></fieldset>
+<fieldset><legend>B. Carrera a matricularse</legend><div id="carr"></div><button type="button" class="sec" id="limc">Limpiar</button></fieldset>
+<fieldset><legend>C. Cursos Ciclo 1 y Ciclo 2</legend><div class="cols" id="cl"></div>
+<table style="margin-top:14px"><tr><th></th><th>N.º de cursos</th><th>Total de créditos</th><th>Total a pagar</th></tr>
+<tr><td>Ciclo 1</td><td><input readonly id="n1"></td><td><input readonly id="cr1"></td><td><input readonly id="p1"></td></tr>
+<tr><td>Ciclo 2</td><td><input readonly id="n2"></td><td><input readonly id="cr2"></td><td><input readonly id="p2"></td></tr>
+<tr><td><b>Total general</b></td><td><input readonly id="nt"></td><td><input readonly id="crt"></td><td><input readonly id="pt"></td></tr></table></fieldset>
+<fieldset><legend>D. Acciones</legend><div class="acc">
+<button type="button" id="bMostrar">Mostrar</button><button type="button" id="bPdf">PDF</button>
+<button type="button" class="sec" id="bLimpiar">Limpiar todo</button><button type="button" id="bHorario">Ver horario</button>
+<button type="button" id="bPago">Subir pago (Drive)</button><button type="button" class="sec" id="bImg">Adjuntar imagen</button><input type="file" id="pago" accept="image/*" hidden><span id="pagoTxt" class="rojo">Pago no registrado</span></div>
+<div id="resumen"></div><div id="horario"></div>
+<div style="text-align:center"><button type="button" class="big" id="bMat">MATRICULARME</button></div></fieldset></form></main>
+<script src="datos.js"></script><script>
+const CAMPOS={nom:"Nombre",pat:"Apellido paterno",mat:"Apellido materno",edad:"Edad",cel:"Teléfono celular",fijo:"Teléfono fijo",dni:"DNI",mail:"Correo electrónico"};
+const L=v=>/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/.test(v);
+const V={nom:v=>L(v)?"":"El nombre solo debe contener letras.",pat:v=>L(v)?"":"El apellido paterno solo debe contener letras.",mat:v=>L(v)?"":"El apellido materno solo debe contener letras.",
+edad:v=>/^\d{1,3}$/.test(v)&&+v>=16?"":"Edad no válida: debe ser un número de 16 años o más.",
+cel:v=>/^9\d{8}$/.test(v)?"":"El celular debe tener exactamente 9 dígitos y empezar con 9.",
+fijo:v=>/^\d{6}$/.test(v)?"":"El teléfono fijo debe tener exactamente 6 dígitos numéricos.",
+dni:v=>/^\d{8}$/.test(v)?"":"El DNI debe tener exactamente 8 dígitos numéricos.",
+mail:v=>v.includes("@")?"":"El correo debe incluir el símbolo @."};
+let alertando=false,orden=[],pago="";
+[["dni",8],["fijo",6]].forEach(([k,n])=>{$(k).maxLength=n;$(k).addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,n)})});
+$("edad").maxLength=3;$("edad").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,3)});
+$("cel").maxLength=9;$("cel").addEventListener("input",e=>{let v=e.target.value.replace(/\D/g,"");v=v.replace(/^[^9]+/,"");e.target.value=v.slice(0,9)});
+Object.keys(V).forEach(k=>{const e=$(k);e.addEventListener("blur",()=>{const v=e.value.trim();if(alertando||!v)return;const m=V[k](v);if(m){alertando=true;alert(m);e.value="";alertando=false;setTimeout(()=>e.focus(),0)}})});
+CARRERAS.forEach((c,i)=>$("carr").innerHTML+=`<label class="cur"><input type="radio" name="carrera" value="${i}"> <img class="mini" src="img/carrera${i+1}.png" onerror="this.onerror=null;this.src='carrera${i+1}.png'" alt=""> ${c[0]} — <small>${S(c[1])} por crédito</small></label>`);
+CURSOS.forEach((cl,c)=>{let h=`<div><h4>Ciclo ${c+1}</h4>`;cl.forEach((x,i)=>h+=`<label class="cur"><input type="checkbox" class="chk" value="${c}-${i}"> ${x[0]} <small>(${x[1]} créd. — ${DIAS[x[2]]} ${HORAS[x[3]]})</small></label>`);$("cl").innerHTML+=h+"</div>"});
+const carrera=()=>{const r=document.querySelector("input[name=carrera]:checked");return r?+r.value:-1};
+function calc(){const cp=carrera()<0?0:CARRERAS[carrera()][1];let tn=0,tc=0;
+[0,1].forEach(c=>{const s=orden.filter(k=>k[0]==c).map(info);const cr=s.reduce((a,x)=>a+x.cr,0);
+$("n"+(c+1)).value=s.length;$("cr"+(c+1)).value=cr;$("p"+(c+1)).value=S(cr*cp);tn+=s.length;tc+=cr});
+$("nt").value=tn;$("crt").value=tc;$("pt").value=S(tc*cp)}
+document.querySelectorAll(".chk").forEach(ch=>ch.onchange=()=>{const id=ch.value;
+if(ch.checked){const a=info(id);const o=orden.find(k=>{const b=info(k);return b.d==a.d&&b.s==a.s});
+if(o){const b=info(o);ch.checked=false;alert(`Cruce de horarios en ${hor(a)}:\n"${a.n}" (Ciclo ${a.c}) se cruza con "${b.n}" (Ciclo ${b.c}).\nSe quitó la última selección; elige otro curso.`);return}
+orden.push(id)}else orden=orden.filter(k=>k!=id);calc()});
+document.querySelectorAll("input[name=carrera]").forEach(r=>r.onchange=calc);
+$("limc").onclick=()=>{document.querySelectorAll("input[name=carrera]").forEach(r=>r.checked=false);calc()};
+const q=new URLSearchParams(location.search).get("carrera");if(q!==null&&CARRERAS[q]){document.querySelector(`input[name=carrera][value="${q}"]`).checked=true}
+const val=k=>$(k).value.trim();
+$("bMostrar").onclick=()=>{let h="<h3>Resumen de matrícula</h3><p>";
+for(const k in CAMPOS)h+=val(k)?`<b>${CAMPOS[k]}:</b> ${val(k)}<br>`:`<span class="rojo">${CAMPOS[k]}: FALTA LLENAR</span><br>`;
+h+="</p><p><b>Carrera:</b> "+(carrera()<0?'<span class="rojo">Sin elegir</span>':`${CARRERAS[carrera()][0]} (${S(CARRERAS[carrera()][1])} por crédito)`)+"</p>";
+[0,1].forEach(c=>{h+=`<p><b>Ciclo ${c+1}:</b><br>`;const s=orden.filter(k=>k[0]==c).map(info);h+=s.length?s.map(x=>`${x.n} — ${x.cr} créd. — ${hor(x)}`).join("<br>"):"Sin cursos";h+=`<br>Cursos: ${$("n"+(c+1)).value} | Créditos: ${$("cr"+(c+1)).value} | Pagar: ${$("p"+(c+1)).value}</p>`});
+h+=`<p><b>TOTAL:</b> ${$("nt").value} cursos | ${$("crt").value} créditos | <b>${$("pt").value}</b></p>`;$("resumen").innerHTML=h;$("resumen").style.display="block"};
+$("bPdf").onclick=()=>{$("bMostrar").click();$("bHorario").click();window.print()};
+$("bHorario").onclick=()=>{let t="<h3>Horario semanal</h3><table><tr><th>Hora</th>"+DIAS.slice(1).map(d=>`<th>${d}</th>`).join("")+"</tr>";
+HORAS.forEach((h,s)=>{t+=`<tr><td>${h}</td>`;for(let d=1;d<=5;d++){t+="<td>"+orden.map(info).filter(x=>x.d==d&&x.s==s).map(x=>x.n+" (C"+x.c+")").join("<br>")+"</td>"}t+="</tr>"});
+$("horario").innerHTML=t+"</table>";$("horario").style.display="block"};
+$("bLimpiar").onclick=()=>{$("f").reset();orden=[];pago="";$("pagoTxt").textContent="Pago no registrado";$("pagoTxt").className="rojo";$("resumen").style.display=$("horario").style.display="none";calc()};
+const DRIVE_URL="https://drive.google.com/drive/my-drive"; // CAMBIA este enlace por el de tu carpeta de Drive para comprobantes
+$("bPago").onclick=()=>{window.open(DRIVE_URL,"_blank");setTimeout(()=>{if(confirm("¿Ya subiste tu comprobante de pago (Yape, transferencia) a Drive?\n\nAceptar = Sí, ya lo subí.")){pago="Drive";$("pagoTxt").textContent="Comprobante subido a Drive";$("pagoTxt").className=""}},800)};
+$("bImg").onclick=()=>$("pago").click();
+$("pago").onchange=e=>{const f=e.target.files[0];if(f){pago=f.name;$("pagoTxt").textContent="Comprobante: "+f.name;$("pagoTxt").className=""}};
+$("bMat").onclick=()=>{const e=[];const falta=Object.keys(CAMPOS).filter(k=>!val(k)).map(k=>CAMPOS[k]);
+if(falta.length)e.push("Faltan datos personales: "+falta.join(", ")+".");
+for(const k in V)if(val(k)&&V[k](val(k)))e.push(V[k](val(k)));
+if(carrera()<0)e.push("Falta elegir una carrera.");
+if(!orden.length)e.push("Falta elegir al menos un curso.");
+const x=orden.map(info);x.forEach((a,i)=>x.slice(i+1).forEach(b=>{if(a.d==b.d&&a.s==b.s)e.push(`Cruce: "${a.n}" con "${b.n}".`)}));
+if(!pago)e.push("Falta subir el comprobante de pago.");
+if(e.length){alert("No se puede completar la matrícula:\n- "+e.join("\n- "));return}
+const d={};for(const k in CAMPOS)d[k]=val(k);
+localStorage.setItem("matricula",JSON.stringify({d,carrera:carrera(),cursos:orden}));
+const o=document.createElement("div");o.className="ov";
+o.innerHTML=`<h1>¡Bienvenido a CIBERTEC, ${d.nom}!</h1><p>Felicidades, tu matrícula fue exitosa.<br>Usuario: nombre + apellido paterno | Contraseña: tu DNI</p><button class="big" onclick="location.href='login.html'">Ir a la intranet</button><p>Te llevaremos al acceso en unos segundos...</p>`;
+document.body.appendChild(o);
+for(let i=0;i<130;i++){const c=document.createElement("div");c.className="conf";c.style.left=Math.random()*100+"vw";c.style.background=["#f2b134","#0a7aa8","#fff","#e84a5f","#6fd08c"][i%5];c.style.animationDuration=2+Math.random()*3+"s";c.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(c)}
+setTimeout(()=>location.href="login.html",6000)};
+calc();
+</script><script src="constelaciones.js"></script></body></html>

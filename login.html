@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIBERTEC - Iniciar sesión</title><link rel="stylesheet" href="estilos.css"></head><body>
+<header><img src="logo-escudo.png" alt="CIBERTEC"><h1>Intranet CIBERTEC</h1><nav><a href="index.html">Inicio</a></nav></header>
+<main style="max-width:420px"><div class="card"><h2>Iniciar sesión</h2>
+<form id="f"><p><label>Usuario</label><input type="text" id="u" placeholder="Nombre + apellido paterno" autocomplete="off"></p>
+<p><label>Contraseña (DNI)</label><input type="password" id="p" placeholder="Tu DNI (8 dígitos)" maxlength="8" inputmode="numeric"></p><button>Ingresar</button></form></div></main>
+<script>
+const P=document.getElementById("p");P.addEventListener("input",()=>{P.value=P.value.replace(/\D/g,"").slice(0,8)});
+const N=s=>s.replace(/\s+/g,"").toLowerCase();
+document.getElementById("f").onsubmit=e=>{e.preventDefault();
+if(P.value.length!==8){alert("El DNI debe tener exactamente 8 dígitos numéricos.");P.value="";P.focus();return}
+const m=JSON.parse(localStorage.getItem("matricula")||"null");
+if(!m){alert("No hay ninguna matrícula registrada. Matricúlate primero.");return}
+if(N(document.getElementById("u").value)===N(m.d.nom+m.d.pat)&&document.getElementById("p").value.trim()===m.d.dni){sessionStorage.setItem("sesion","1");location.href="intranet.html"}
+else alert("Usuario o contraseña incorrectos.")};
+</script><script src="constelaciones.js"></script></body></html>

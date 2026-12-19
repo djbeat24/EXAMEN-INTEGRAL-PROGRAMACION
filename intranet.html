@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIBERTEC - Intranet</title><link rel="stylesheet" href="estilos.css"></head><body>
+<header><img src="logo-escudo.png" alt="CIBERTEC"><h1>Intranet del estudiante</h1><nav><button class="sec" onclick="sessionStorage.clear();location.href='login.html'">Cerrar sesión</button></nav></header>
+<main id="m"></main>
+<script src="datos.js"></script><script>
+const m=JSON.parse(localStorage.getItem("matricula")||"null");
+if(!m||!sessionStorage.getItem("sesion"))location.href="login.html";
+else{const d=m.d,cp=CARRERAS[m.carrera][1];
+const lab={nom:"Nombre",pat:"Apellido paterno",mat:"Apellido materno",edad:"Edad",cel:"Celular",fijo:"Teléfono fijo",dni:"DNI",mail:"Correo"};
+let h=`<h2>Bienvenido, ${d.nom} ${d.pat}</h2><details><summary>Mis datos personales</summary><p>`;
+for(const k in lab)h+=`<b>${lab[k]}:</b> ${d[k]}<br>`;
+h+=`</p></details><h3>Carrera: ${CARRERAS[m.carrera][0]} (${S(cp)} por crédito)</h3>`;
+let tc=0;[0,1].forEach(c=>{const s=m.cursos.filter(k=>k[0]==c).map(info);const cr=s.reduce((a,x)=>a+x.cr,0);tc+=cr;
+h+=`<table style="margin-bottom:16px"><tr><th colspan="4">Ciclo ${c+1}</th></tr><tr><th>Curso</th><th>Créditos</th><th>Horario</th><th>Costo</th></tr>`;
+s.forEach(x=>h+=`<tr><td>${x.n}</td><td>${x.cr}</td><td>${hor(x)}</td><td>${S(x.cr*cp)}</td></tr>`);
+h+=`<tr><td><b>Subtotal</b></td><td><b>${cr}</b></td><td></td><td><b>${S(cr*cp)}</b></td></tr></table>`});
+h+=`<h3>Total a pagar: ${S(tc*cp)} (${tc} créditos)</h3>`;document.getElementById("m").innerHTML=h}
+</script><script src="constelaciones.js"></script></body></html>
